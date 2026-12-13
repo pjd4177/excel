@@ -282,7 +282,7 @@ function go(name,arg){camSnap=true;talked=new Set();LW=W;deco=[];document.getEle
       if(i<list.length-1){plats.push(plat(x+140,486,130,22,s.dark,s.color));if(i%2===0)plats.push(plat(x+300,406,110,22,s.dark,s.color));}});
     deco=[];for(let x=260,i=0;x<LW;x+=210+(i*53)%90,i++)deco.push({x,v:i});
     hero.x=140;hero.y=GROUND;setParty(true);emerge();
-    signs.push({x:640,y:130,text:'앞으로 걸어가며 친구를 한 명씩 만나요 →',float:true});
+    signs.push({x:640,y:130,text:'친구에게 💬로 말을 걸거나, 그냥 지나가도 돼요 →',float:true},{x:LW-90,y:GROUND,text:'섬 지도로 →'});
   }
   spawnFruits();fruitHUD();
 }
@@ -398,7 +398,7 @@ function physics(){
   if(!busy){const oy=hero.y;hero.x+=hero.vx;hero.y+=hero.vy;
     if(hero.x<24)hero.x=24;
     if(hero.x>LW-24){if(exitRight&&scene==='town'){fadeTo=()=>go('world');busy=true;}hero.x=LW-24;}
-    if(scene==='stage'){const nx=npcs.find(o=>!talked.has(o.key));if(nx&&hero.x>nx.x-70)hero.x=nx.x-70;}   // 직접 💬(E 키)를 눌러야 말을 걸어요
+    if(scene==='stage'&&hero.x>=LW-30&&!fadeTo&&!party_mode){busy=true;fadeTo=()=>{busy=false;go('world',stg.k);};}   // 친구를 지나쳐 갈 수 있고, 길 끝에 가면 섬 지도로
     hero.on=false;
     if(hero.vy>=0)for(const p of plats){if(hero.x>p.x-6&&hero.x<p.x+p.w+6&&oy<=p.y+1&&hero.y>=p.y){hero.y=p.y;if(hero.vy>6)hero.squash=1;hero.vy=0;hero.on=true;break;}}
     if(scene==='world'&&hero.on){const sb=surfaceBelow(hero.x,hero.y);
