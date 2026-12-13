@@ -243,7 +243,8 @@ function setSound(on){AU.on=on;try{localStorage.setItem('jd-island-sound',on?'on
 document.getElementById('snd').onclick=e=>{e.stopPropagation();setSound(!AU.on);};
 document.getElementById('snd').textContent=AU.on?'🔊':'🔇';
 
-function go(name,arg){camSnap=true;talked=new Set();LW=W;deco=[];document.getElementById('exit').style.display=name==='stage'?'':'none';
+function go(name,arg){camSnap=true;busy=false;   // 장면이 바뀌면 항상 다시 움직일 수 있게
+  talked=new Set();LW=W;deco=[];document.getElementById('exit').style.display=name==='stage'?'':'none';
   scene=name;plats=[];npcs=[];holes=[];signs=[];pipes=[];exitRight=false;closeTalk();party_mode=null;bannerText='';confetti=[];
   plats.push(plat(-40,GROUND,W+80,H-GROUND+40,'#c98a4a','#8fd36a'));
   hero.vx=hero.vy=0;hero.sink=hero.slide=0;
