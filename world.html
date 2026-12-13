@@ -10,7 +10,7 @@
 <style>
 :root{--ink:#3d2f22;--paper:#fff8e8;--line:#e8d6a8;--btn:#ffcf5a;--blue:#2a63d4}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:#7cc6e6;font-family:Jua,"Noto Sans KR",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:#7cc6e6;font-family:Jua,"Noto Sans KR",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 #stage{position:fixed;inset:0;display:grid;place-items:center}
 canvas{display:block;touch-action:none}
 .hud{position:fixed;z-index:5}
@@ -99,9 +99,16 @@ const stagesOf=k=>{const s=ISL[k];return [{...s.sup,title:'슈퍼바이저',sup:
 const W=1280,H=720,GROUND=622;
 const cv=document.getElementById('cv'),g=cv.getContext('2d');
 let scale=1;
-function fit(){const dpr=Math.min(2,devicePixelRatio||1);scale=Math.min(innerWidth/W,innerHeight/H);
+function fit(){const st=document.getElementById('stage');st.style.bottom='auto';st.style.height=innerHeight+'px';const dpr=Math.min(2,devicePixelRatio||1);scale=Math.min(innerWidth/W,innerHeight/H);
   cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);g.setTransform(scale*dpr,0,0,scale*dpr,0,0);}
-addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));fit();
+// 화면 크기 고정: 주소창이 나타났다 사라질 때(높이만 바뀔 때)는 다시 맞추지 않아요. 가로/세로 전환 때만 맞춤.
+let fitW=0,fitLand=null;
+function refit(force){const land=innerWidth>innerHeight;if(!force&&fitLand===land&&Math.abs(innerWidth-fitW)<40)return;fitW=innerWidth;fitLand=land;fit();}
+addEventListener('resize',()=>refit(false));addEventListener('orientationchange',()=>setTimeout(()=>refit(true),300));refit(true);
+// 두 번 탭·핀치로 화면이 확대/축소되지 않게
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let lastTap=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<350&&!e.target.closest('#bub button,#bub a,.btn'))e.preventDefault();lastTap=n;},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
 const key={left:0,right:0,jump:0,down:0};let jumpPressed=false,talkPressed=false,downPressed=false;
 const KM={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'jump',w:'jump',W:'jump',' ':'jump',ArrowDown:'down',s:'down',S:'down'};
@@ -141,7 +148,7 @@ function go(name,arg){
   if(name==='town'){
     sceneName('· 시작 광장');
     plats.push(plat(470,470,170,22,'#d9a066','#a6e07f'),plat(760,390,150,22,'#d9a066','#a6e07f'));
-    const xs=[330,555,700,835,1060],ys=[GROUND,470,GROUND,390,GROUND];
+    const xs=[330,520,700,880,1060],ys=[GROUND,GROUND,GROUND,GROUND,GROUND];   // 처음 만나는 친구들은 모두 바닥에
     if(!P.metAll)FRIENDS.forEach((f,i)=>npcs.push({spec:f,x:xs[i],y:ys[i],steps:TOWN_TALK[f.id],town:true,title:'친구'}));
     hero.x=110;hero.y=GROUND;setParty(P.metAll);
     if(P.metAll){exitRight=true;signs.push({x:1170,y:GROUND,text:'5개 섬으로 →'});}
