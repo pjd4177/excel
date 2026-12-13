@@ -398,7 +398,7 @@ function physics(){
   if(!busy){const oy=hero.y;hero.x+=hero.vx;hero.y+=hero.vy;
     if(hero.x<24)hero.x=24;
     if(hero.x>LW-24){if(exitRight&&scene==='town'){fadeTo=()=>go('world');busy=true;}hero.x=LW-24;}
-    if(scene==='stage'){const nx=npcs.find(o=>!talked.has(o.key));if(nx&&hero.x>nx.x-70)hero.x=nx.x-70;   // 직접 💬(E 키)를 눌러야 말을 걸어요}
+    if(scene==='stage'){const nx=npcs.find(o=>!talked.has(o.key));if(nx&&hero.x>nx.x-70)hero.x=nx.x-70;}   // 직접 💬(E 키)를 눌러야 말을 걸어요
     hero.on=false;
     if(hero.vy>=0)for(const p of plats){if(hero.x>p.x-6&&hero.x<p.x+p.w+6&&oy<=p.y+1&&hero.y>=p.y){hero.y=p.y;if(hero.vy>6)hero.squash=1;hero.vy=0;hero.on=true;break;}}
     if(scene==='world'&&hero.on){const sb=surfaceBelow(hero.x,hero.y);
