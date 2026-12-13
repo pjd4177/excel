@@ -20,7 +20,7 @@ canvas{display:block;touch-action:none}
 #top h1 b{color:var(--blue);font-size:1.2em}
 #scene-name{font-size:15px;opacity:.8}
 #right{right:10px;top:10px;display:flex;gap:8px}
-#score{left:10px;top:58px;padding:4px 12px;font-size:16px}
+#score{display:none!important;left:10px;top:58px;padding:4px 12px;font-size:16px}
 .btn{font:inherit;border:3px solid rgba(0,0,0,.08);background:var(--btn);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;box-shadow:0 4px 0 rgba(120,90,40,.25);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(120,90,40,.25)}
 .btn.ghost{background:var(--paper)}
@@ -90,6 +90,7 @@ body.portrait #pad{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 <div id="loading">통계 섬으로 가는 중… 🌴</div>
 
 <script src="world-data.js"></script>
+<script src="world-defs.js"></script>
 <script>
 (()=>{
 const TOWN_TALK=window.TOWN_TALK,ISLANDS=window.ISLANDS,ISL=Object.fromEntries(ISLANDS.map(i=>[i.k,i]));
@@ -102,6 +103,9 @@ const FRIENDS=[
  {id:'daram',name:'다람이',kind:'squirrel',emoji:'🐿️',fur:'#d2914f',dark:'#8a5a2c',shirt:'#6fc3d6'},
 ];
 // 섬마다 단계: 0단계 = 슈퍼바이저, 그다음 친구 한 명씩
+// 친구가 분석의 정의를 알려 주고 → 조단이 "아~ 저런 분석이구나! 이해했다~~"
+const defSteps=(k,key)=>{const d=(window.DEFS||{})[k+'/'+key]||[],A=window.AHA||['아~ 저런 분석이구나!'];
+  return [...d.map(t=>({t})),{who:'me',t:`${A[Object.keys(P.done).length%A.length]}<br><b>이해했다~~</b> 🎶`}];};
 const stagesOf=k=>{const s=ISL[k];return [{...s.sup,title:'슈퍼바이저',sup:true},...s.npcs];};
 
 // ================= 화면 · 입력 =================
@@ -191,7 +195,7 @@ function go(name,arg){camSnap=true;
     sceneName(`· ${s.emoji} ${s.name} ${stg.i}/${list.length-1}`);
     plats[0].top=s.color;plats[0].col=s.dark;
     plats.push(plat(330,470,150,22,s.dark,s.color),plat(560,380,140,22,s.dark,s.color));
-    npcs.push({spec:d,x:860,y:GROUND,steps:d.steps,title:d.title,sup:!!d.sup,key:stg.k+'/'+(d.key||'sup'),link:d.key?`index.html#${s.term}/${d.key}/ex`:`index.html#${s.term}`});
+    npcs.push({spec:d,x:860,y:GROUND,steps:defSteps(stg.k,d.key||'sup'),title:d.title,sup:!!d.sup,key:stg.k+'/'+(d.key||'sup'),link:d.key?`index.html#${s.term}/${d.key}/ex`:`index.html#${s.term}`});
     pipes.push({side:'L',x:0},{side:'R',x:W,open:false});
     hero.x=-30;hero.y=GROUND;setParty(true);party.forEach(p=>{p.x=-30;p.slide=1;});
     slideIn();
@@ -221,8 +225,8 @@ function dive(h){busy=true;hero.x=h.x;hero.vx=0;let t=0;
 const $=id=>document.getElementById(id),bub=$('bub'),chartEl=$('chart');
 let T=null;   // {n, i, answered}
 function openTalk(n){T={n,i:0,answered:false};hero.vx=0;showT();bub.classList.add('open');}
-function showT(){const n=T.n,s=n.spec,st=n.steps[T.i];
-  $('t-face').textContent=s.emoji;$('t-face').style.background=s.shirt;$('t-name').textContent=s.name;$('t-title').textContent=n.title||'';
+function showT(){const n=T.n,st=n.steps[T.i],me=st.who==='me',s=me?ME:n.spec;
+  $('t-face').textContent=s.emoji;$('t-face').style.background=s.shirt;$('t-name').textContent=me?'조단':s.name;$('t-title').textContent=me?'나':(n.title||'');
   $('t-pg').textContent=`${T.i+1} / ${n.steps.length}`;
   const opts=$('t-opts');opts.innerHTML='';T.answered=false;
   if(st.ask){$('t-txt').innerHTML='🤔 '+st.ask.q+'<br><small style="opacity:.7">내 생각을 골라 보세요!</small>';
@@ -231,7 +235,7 @@ function showT(){const n=T.n,s=n.spec,st=n.steps[T.i];
   else{$('t-txt').innerHTML=st.t||'';$('t-next').style.display='';if(st.chart)showChart(st.chart);else hideChart();}
   const last=T.i===n.steps.length-1;
   $('t-go').style.display=last&&n.link&&!n.town&&!n.hero?'':'none';if(n.link)$('t-go').href=n.link;
-  $('t-next').textContent=last?(n.town||n.hero?'좋아! ✓':'🎉 미션 클리어!'):'다음 ▶';$('t-next').className=last&&!n.town&&!n.hero?'btn go':'btn';
+  $('t-next').textContent=last?(n.town||n.hero?'좋아! ✓':'이해했어요~~^^ 💃'):'다음 ▶';$('t-next').className=last&&!n.town&&!n.hero?'btn go':'btn';
   placeBubble();}
 function answer(i,b){if(T.answered)return;T.answered=true;const st=T.n.steps[T.i],ok=i===st.ask.a,id=T.n.key+'#'+T.i;
   [...$('t-opts').children].forEach((x,j)=>{x.disabled=true;if(j===st.ask.a)x.classList.add('ok');else if(j===i)x.classList.add('no');});
@@ -246,7 +250,7 @@ function nextT(){if(!T)return;const st=T.n.steps[T.i];if(st.ask&&!T.answered)ret
   else{P.done[n.key]=1;saveP();missionClear();}}
 function closeTalk(){bub.classList.remove('open');hideChart();T=null;}
 $('t-next').onclick=nextT;
-function placeBubble(){if(!T)return;const r=cv.getBoundingClientRect(),n=T.n,sx=r.left+(n.x-camX)*scale,sy=r.top+(n.y-150*(n.size||1))*scale;
+function placeBubble(){if(!T)return;const r=cv.getBoundingClientRect(),n=T.n.steps[T.i]?.who==='me'?{x:hero.x,y:hero.y,size:1}:T.n,sx=r.left+(n.x-camX)*scale,sy=r.top+(n.y-150*(n.size||1))*scale;
   const bw=bub.offsetWidth,bh=bub.offsetHeight;let left=Math.max(10,Math.min(innerWidth-bw-10,sx-bw/2)),top=sy-bh-18;
   if(top<(chartEl.classList.contains('open')?chartEl.getBoundingClientRect().bottom+6:60))top=Math.max(60,top);
   bub.style.left=left+'px';bub.style.top=top+'px';$('t-tail').style.left=Math.max(14,Math.min(bw-40,sx-left-12))+'px';}
@@ -286,10 +290,10 @@ function svgChart(c){const Wd=560,Hd=250,L=40,R=20,Tp=26,B=44;let s=`<svg viewBo
 
 // ================= 축하 =================
 function missionClear(){const list=stagesOf(stg.k),final=stg.i===list.length-1;
-  party_mode=final?'dance':'cheer';partyT=0;bannerText=final?'ALL MISSION CLEAR!':'MISSION CLEAR!';
+  party_mode='dance';partyT=0;bannerText=final?'다 이해했어요~~^^':'이해했어요~~^^';
   for(let i=0;i<(final?220:120);i++)confetti.push({x:Math.random()*W,y:-20-Math.random()*300,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6,c:['#ff8fb1','#ffcf5a','#7f7ed0','#6fc3d6','#7fd08a'][i%5],a:Math.random()*6});
   busy=true;setTimeout(()=>{busy=false;party_mode=null;bannerText='';resetTrail();pipes.forEach(p=>{if(p.side==='R')p.open=true;});
-    signs=[{x:W-150,y:GROUND,text:final?'섬 지도로 돌아가기 →':'다음 미션 파이프 →'}];},final?4200:2600);}
+    signs=[{x:W-150,y:GROUND,text:final?'섬 지도로 돌아가기 →':'다음 미션 파이프 →'}];},final?4200:3000);}
 function letsGo(){busy=true;party_mode='cheer';partyT=0;bannerText="LET'S GO!";
   for(let i=0;i<120;i++)confetti.push({x:Math.random()*W,y:-20-Math.random()*300,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6,c:['#ff8fb1','#ffcf5a','#7f7ed0','#6fc3d6','#7fd08a'][i%5],a:Math.random()*6});
   P.metAll=true;saveP();
@@ -631,14 +635,14 @@ function draw(t){
   if(hero.sink<.3&&!T)nameTag(hero.x,hero.y+hh,'조단 (나)',null,false);
   for(const h of holes)drawHoleFront(h,t);
   for(const p of pipes)drawPipe(p,t);
-  if(scene==='stage'){const list=stagesOf(stg.k);label(camX+viewW-110,44,`미션 ${stg.i+1} / ${list.length}`);}
-  if(scene==='town'&&!P.metAll)label(camX+viewW-110,44,`친구와 이야기 ${FRIENDS.filter(f=>P.met[f.id]).length} / 5`);
+  if(scene==='stage'){const list=stagesOf(stg.k);label(camX+viewW-110,92,`미션 ${stg.i+1} / ${list.length}`);}
+  if(scene==='town'&&!P.metAll)label(camX+viewW-110,92,`친구와 이야기 ${FRIENDS.filter(f=>P.met[f.id]).length} / 5`);
   // 색종이 + 큰 글씨
   confetti.forEach(c=>{g.save();g.translate(c.x,c.y);g.rotate(c.a);g.fillStyle=c.c;g.fillRect(-5,-3,10+c.r,6);g.restore();});
   if(bannerText){const k=Math.min(1,partyT*3),sc=.6+.4*k+Math.sin(partyT*8)*.03;g.save();g.translate(SX(W/2),250);const fitk=Math.min(1,viewW/1000);g.scale(sc*fitk,sc*fitk);
     g.font=`${bannerText.length>14?78:96}px Bungee, Jua, sans-serif`;g.textAlign='center';g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#3d2f22';g.strokeText(bannerText,0,0);
     const gr=g.createLinearGradient(0,-70,0,10);gr.addColorStop(0,'#fff27a');gr.addColorStop(1,'#ff9a3d');g.fillStyle=gr;g.fillText(bannerText,0,0);
-    g.font='30px Jua, sans-serif';g.lineWidth=6;const sub=party_mode==='dance'?'모든 미션 완료! 다 같이 신나게 춤춰요 🎶':bannerText==="LET'S GO!"?'다양한 분석을 하러 출발!':'짝짝짝! 다음 파이프가 열렸어요';g.strokeText(sub,0,56);g.fillStyle='#fff';g.fillText(sub,0,56);g.restore();}
+    g.font='30px Jua, sans-serif';g.lineWidth=6;const sub=bannerText==='다 이해했어요~~^^'?'이 섬의 분석을 모두 이해했어요! 신나게 춤추고 섬으로 돌아가요 🎶':bannerText==='이해했어요~~^^'?'다 같이 신나게 춤춰요 🎶 다음 파이프가 열렸어요':bannerText==="LET'S GO!"?'다양한 분석을 하러 출발!':'짝짝짝! 다음 파이프가 열렸어요';g.strokeText(sub,0,56);g.fillStyle='#fff';g.fillText(sub,0,56);g.restore();}
   if(fadeTo){fade=Math.min(1,fade+.06);if(fade>=1){const f=fadeTo;fadeTo=null;f();}}else fade=Math.max(0,fade-.06);
   if(fade>0){g.fillStyle=`rgba(20,18,30,${fade})`;g.fillRect(0,0,W,H);}
   if(T)placeBubble();
