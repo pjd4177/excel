@@ -335,38 +335,121 @@ function waterfall(x,y,w,h,t){const gr=g.createLinearGradient(0,y,0,y+h);gr.addC
   g.fillStyle='rgba(255,255,255,.7)';for(let k=0;k<5;k++){const off=((t*120+k*37)%h);g.fillRect(x+3+k*(w-6)/5,y+off-14,2.5,18);}
   g.fillStyle='rgba(255,255,255,.85)';for(let k=0;k<5;k++){g.beginPath();g.arc(x+w*k/4,y+h,7+Math.sin(t*6+k)*2,0,7);g.fill();}}
 // ---------- 옆으로 보는 마을·스테이지 배경 ----------
-function drawBG(t){const s=stg&&scene==='stage'?ISL[stg.k]:null;
-  if(scene==='world')return drawSea(t);
-  const sky=g.createLinearGradient(0,0,0,GROUND);sky.addColorStop(0,'#5fb4ee');sky.addColorStop(.6,'#a9dcf7');sky.addColorStop(1,'#e6f7ff');g.fillStyle=sky;g.fillRect(0,0,W,H);
+// 하늘 그라데이션
+function skyFill(c){const sky=g.createLinearGradient(0,0,0,GROUND);c.forEach((col,i)=>sky.addColorStop(i/(c.length-1),col));g.fillStyle=sky;g.fillRect(0,0,W,H);}
+function hills(base,amp,col,f1,f2,ph=0){g.fillStyle=col;g.beginPath();g.moveTo(0,GROUND);for(let x=0;x<=W;x+=30)g.lineTo(x,base-Math.sin(x/f1+ph)*amp-Math.sin(x/f2)*amp*.3);g.lineTo(W,GROUND);g.fill();}
+function haze(y,h,col){const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(1,col);g.fillStyle=gr;g.fillRect(0,y,W,h);}
+function crystal(x,y,s,col){g.fillStyle=col;g.beginPath();g.moveTo(x,y);g.lineTo(x-10*s,y-30*s);g.lineTo(x,y-62*s);g.lineTo(x+10*s,y-30*s);g.fill();g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.moveTo(x,y-62*s);g.lineTo(x+10*s,y-30*s);g.lineTo(x+3*s,y-30*s);g.fill();}
+function cactus(x,y,s){g.fillStyle='#5fb35a';roundRect(x-8*s,y-62*s,16*s,62*s,8*s);g.fill();roundRect(x-24*s,y-44*s,10*s,24*s,5*s);g.fill();roundRect(x+14*s,y-52*s,10*s,22*s,5*s);g.fill();
+  g.fillRect(x-20*s,y-26*s,14*s,8*s);g.fillRect(x+6*s,y-34*s,14*s,8*s);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x-4*s,y-58*s,3*s,54*s);g.fillStyle='#ff9ec0';g.beginPath();g.arc(x,y-64*s,5*s,0,7);g.fill();}
+function sun(x,y,r,c){const gr=g.createRadialGradient(x,y,r*.2,x,y,r*2.2);gr.addColorStop(0,c);gr.addColorStop(.45,c.replace(')',',.35)').replace('rgb','rgba'));gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r*2.2,0,7);g.fill();g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+// 마을(시작 광장) — 풀밭과 호수
+function bgMeadow(t){
+  skyFill(['#5fb4ee','#a9dcf7','#e6f7ff']);
   for(let i=0;i<5;i++)cloud(((i*300+t*7)%(W+260))-130,90+(i%3)*50,.85+(i%2)*.35);
-  const tint=s?s.color:'#8fd0c0';
-  // 먼 언덕 · 아치 · 큰 바위 폭포
-  g.fillStyle='rgba(140,190,215,.55)';g.beginPath();g.moveTo(0,GROUND-120);for(let x=0;x<=W;x+=40)g.lineTo(x,GROUND-170-Math.sin(x/150)*30-Math.sin(x/53)*8);g.lineTo(W,GROUND-120);g.fill();
-  g.globalAlpha=.75;arch(470,GROUND-140,62,shade(tint,-10));arch(700,GROUND-150,40,'#6fbf8a');g.globalAlpha=1;
-  const rx=980;g.fillStyle=shade(tint,-30);g.beginPath();g.moveTo(rx-80,GROUND-140);g.bezierCurveTo(rx-90,GROUND-420,rx+30,GROUND-560,rx+120,GROUND-470);g.bezierCurveTo(rx+170,GROUND-420,rx+120,GROUND-300,rx+90,GROUND-140);g.fill();
-  g.fillStyle=shade(tint,-5);g.beginPath();g.ellipse(rx+40,GROUND-500,70,34,-.3,0,7);g.fill();g.fillStyle='#7ccf5a';g.beginPath();g.ellipse(rx+42,GROUND-520,64,20,-.3,0,7);g.fill();
+  hills(GROUND-170,30,'rgba(140,190,215,.55)',150,53);
+  g.globalAlpha=.75;arch(470,GROUND-140,62,'#7cc7b0');arch(700,GROUND-150,40,'#6fbf8a');g.globalAlpha=1;
+  const rx=980;g.fillStyle='#5fa58f';g.beginPath();g.moveTo(rx-80,GROUND-140);g.bezierCurveTo(rx-90,GROUND-420,rx+30,GROUND-560,rx+120,GROUND-470);g.bezierCurveTo(rx+170,GROUND-420,rx+120,GROUND-300,rx+90,GROUND-140);g.fill();
+  g.fillStyle='#86c9b4';g.beginPath();g.ellipse(rx+40,GROUND-500,70,34,-.3,0,7);g.fill();g.fillStyle='#7ccf5a';g.beginPath();g.ellipse(rx+42,GROUND-520,64,20,-.3,0,7);g.fill();
   waterfall(rx-10,GROUND-470,60,330,t);
   g.globalAlpha=.85;tree(140,GROUND-120,.55,'#6cbf7a');tree(1180,GROUND-130,.6,'#5fae6a');g.globalAlpha=1;
-  // 호수
   const lake=g.createLinearGradient(0,GROUND-150,0,GROUND-110);lake.addColorStop(0,'#8fd6ef');lake.addColorStop(1,'#b9e8f6');g.fillStyle=lake;g.fillRect(0,GROUND-150,W,42);
   g.fillStyle='rgba(255,255,255,.6)';for(let i=0;i<9;i++)g.fillRect(((i*157+t*15)%W),GROUND-140+(i%3)*10,40,3);
-  // 풀밭
   const mead=g.createLinearGradient(0,GROUND-115,0,GROUND);mead.addColorStop(0,'#8ee08a');mead.addColorStop(1,'#56c46e');g.fillStyle=mead;g.beginPath();g.moveTo(0,GROUND-110);
   for(let x=0;x<=W;x+=60)g.quadraticCurveTo(x+30,GROUND-122,x+60,GROUND-110);g.lineTo(W,GROUND);g.lineTo(0,GROUND);g.fill();
   post(1080,GROUND-40,.7);post(1150,GROUND-46,.7);post(60,GROUND-44,.6);
   bush(900,GROUND-36,.9,'#4fb562','#8fb8ff');bush(300,GROUND-42,.8,'#5fbf6a','#ffd1e0');bush(1230,GROUND-30,1,'#4aa85a','#fff4a0');
   tree(240,GROUND+6,.78,'#7ccf5a');}
+// 엑셀통계 섬 — 계단식 초록 언덕, 노란 줄무늬 절벽, 폭포, 분수 정원
+function bgStat(t){
+  skyFill(['#4fa8ec','#9fd8f7','#eaf8ff']);sun(1110,110,40,'rgb(255,240,170)');
+  for(let i=0;i<5;i++)cloud(((i*300+t*6)%(W+260))-130,80+(i%3)*46,.9+(i%2)*.3);
+  hills(GROUND-200,26,'rgba(150,200,220,.6)',170,61);
+  g.globalAlpha=.9;body(560,GROUND-250,260,THEME.stat,{bottom:GROUND-80});body(720,GROUND-320,190,THEME.stat,{bottom:GROUND-80});body(60,GROUND-230,200,THEME.stat,{bottom:GROUND-80});g.globalAlpha=1;
+  waterfall(860,GROUND-308,34,230,t);
+  tree(780,GROUND-322,.42,'#6cc85a');bush(640,GROUND-252,.7,'#5fbf6a','#ff9ec0');bush(120,GROUND-232,.6,'#4fb562','#fff4a0');tree(200,GROUND-232,.36,'#7fd35a');
+  g.fillStyle='#f6f1ff';g.beginPath();g.ellipse(690,GROUND-252,26,8,0,0,7);g.fill();g.fillStyle='#9fdcff';g.beginPath();g.ellipse(690,GROUND-254,18,5,0,0,7);g.fill();
+  g.fillStyle='rgba(180,230,255,.8)';for(let k=0;k<3;k++){g.beginPath();g.arc(690,GROUND-276-Math.abs(Math.sin(t*3+k))*14,4,0,7);g.fill();}
+  haze(GROUND-200,130,'rgba(220,245,255,.55)');
+  const mead=g.createLinearGradient(0,GROUND-90,0,GROUND);mead.addColorStop(0,'#9be58a');mead.addColorStop(1,'#58c46c');g.fillStyle=mead;g.beginPath();g.moveTo(0,GROUND-80);
+  for(let x=0;x<=W;x+=80)g.quadraticCurveTo(x+40,GROUND-96,x+80,GROUND-80);g.lineTo(W,GROUND);g.lineTo(0,GROUND);g.fill();
+  post(1050,GROUND-30,.65);post(1110,GROUND-34,.65);bush(960,GROUND-26,.9,'#4fb562','#ffcf5a');bush(1230,GROUND-24,1,'#4aa85a','#ff9ec0');
+  tree(240,GROUND+6,.8,'#7ccf5a');}
+// 실험조사 섬 — 주황·분홍 줄무늬 바위 협곡, 선인장, 노을
+function bgExp(t){
+  skyFill(['#ff9fb0','#ffc79a','#fff0d6']);sun(980,190,58,'rgb(255,236,160)');
+  for(let i=0;i<4;i++){g.globalAlpha=.8;cloud(((i*340+t*5)%(W+260))-130,80+(i%2)*60,.9);g.globalAlpha=1;}
+  hills(GROUND-230,30,'rgba(240,160,150,.5)',140,47,1);
+  g.globalAlpha=.95;body(120,GROUND-330,170,THEME.exp,{bottom:GROUND-60});body(470,GROUND-260,140,THEME.exp,{bottom:GROUND-60});body(860,GROUND-380,210,THEME.exp,{bottom:GROUND-60});body(1060,GROUND-280,170,THEME.exp,{bottom:GROUND-60});g.globalAlpha=1;
+  // 돌 아치
+  g.fillStyle='#ee9070';g.beginPath();g.moveTo(610,GROUND-60);g.lineTo(610,GROUND-200);g.quadraticCurveTo(700,GROUND-290,790,GROUND-200);g.lineTo(790,GROUND-60);g.lineTo(760,GROUND-60);g.lineTo(760,GROUND-180);g.quadraticCurveTo(700,GROUND-240,640,GROUND-180);g.lineTo(640,GROUND-60);g.fill();
+  g.fillStyle='#f9c39a';g.fillRect(610,GROUND-150,30,12);g.fillRect(760,GROUND-130,30,12);
+  cactus(190,GROUND-332,.7);cactus(940,GROUND-382,.8);cactus(1120,GROUND-282,.6);
+  haze(GROUND-220,160,'rgba(255,225,200,.6)');
+  const sand=g.createLinearGradient(0,GROUND-80,0,GROUND);sand.addColorStop(0,'#ffd7a8');sand.addColorStop(1,'#f6b07a');g.fillStyle=sand;g.beginPath();g.moveTo(0,GROUND-70);
+  for(let x=0;x<=W;x+=120)g.quadraticCurveTo(x+60,GROUND-90,x+120,GROUND-70);g.lineTo(W,GROUND);g.lineTo(0,GROUND);g.fill();
+  cactus(300,GROUND,1);cactus(1030,GROUND-10,.9);g.fillStyle='#e9876a';g.beginPath();g.ellipse(1200,GROUND-12,40,22,0,Math.PI,0);g.fill();g.beginPath();g.ellipse(160,GROUND-6,30,16,0,Math.PI,0);g.fill();}
+// 전문가 합의 섬 — 구름 위 하늘 나라, 무지개, 떠 있는 섬
+function bgDec(t){
+  skyFill(['#b9a6ff','#d8ccff','#fdf3ff']);
+  g.lineWidth=26;['#ff9ec0','#ffcf5a','#9fe08a','#8fc8ff','#c3a6ff'].forEach((c,i)=>{g.strokeStyle=c;g.globalAlpha=.6;g.beginPath();g.arc(640,GROUND-40,430-i*26,Math.PI,0);g.stroke();});g.globalAlpha=1;
+  for(let i=0;i<7;i++)cloud(((i*220+t*8)%(W+260))-130,70+(i%3)*60,.8+(i%2)*.5);
+  const fl=(x,y,s,b)=>{y+=Math.sin(t*1.2+b)*6;g.fillStyle='#c9b8f0';g.beginPath();g.moveTo(x-50*s,y);g.quadraticCurveTo(x,y+90*s,x+50*s,y);g.fill();g.fillStyle='#8fe08a';roundRect(x-54*s,y-12*s,108*s,18*s,9*s);g.fill();tree(x+10*s,y-6*s,.22*s/.6,'#8fe08a');};
+  fl(220,260,1,0);fl(1040,220,1.2,2);
+  // 하얀 기둥 신전
+  g.fillStyle='rgba(255,255,255,.95)';for(const cx of [520,580,700,760])roundRect(cx-9,GROUND-230,18,150,6),g.fill();
+  g.fillStyle='#f4efff';roundRect(490,GROUND-250,300,26,10);g.fill();g.fillStyle='#e4dafc';g.beginPath();g.moveTo(480,GROUND-250);g.lineTo(640,GROUND-310);g.lineTo(800,GROUND-250);g.fill();
+  // 구름 바다
+  for(let i=0;i<14;i++)blob(i*100+((t*10)%100)-60,GROUND-60+(i%2)*14,60,'#ffffff','#e6defc');
+  for(let i=0;i<9;i++)blob(i*160+40,GROUND-10,70,'#ffffff','#efe8ff');}
+// 고급통계 섬 — 보라 수정 산과 동굴, 은은한 안개
+function bgAdv(t){
+  skyFill(['#3d3a8a','#7b6fd0','#d9cff7']);
+  g.fillStyle='#fff';for(let i=0;i<40;i++){const a=.4+.6*Math.abs(Math.sin(t*2+i));g.globalAlpha=a*.8;g.beginPath();g.arc((i*97)%W,(i*53)%260+10,1.6+(i%3)*.6,0,7);g.fill();}g.globalAlpha=1;
+  g.save();g.beginPath();g.arc(1080,110,34,0,7);g.clip();g.fillStyle='#fff6d0';g.beginPath();g.rect(1040,70,80,80);g.arc(1096,98,30,0,7);g.fill('evenodd');g.restore();
+  const peak=(pts,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(pts[0],GROUND);for(let i=0;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.lineTo(pts[pts.length-2],GROUND);g.fill();};
+  peak([0,GROUND-260,140,GROUND-380,260,GROUND-300,380,GROUND-420,520,GROUND-240],'#6e63b8');
+  peak([700,GROUND-220,850,GROUND-470,960,GROUND-380,1080,GROUND-500,1280,GROUND-260],'#6e63b8');
+  peak([200,GROUND-160,420,GROUND-300,620,GROUND-150,800,GROUND-260,1000,GROUND-140,1280,GROUND-200],'#9a8fd2');
+  g.fillStyle='#2e2846';g.beginPath();g.moveTo(560,GROUND-60);g.lineTo(560,GROUND-150);g.arc(620,GROUND-150,60,Math.PI,0);g.lineTo(680,GROUND-60);g.fill();
+  g.fillStyle='rgba(255,226,122,.85)';g.beginPath();g.arc(620,GROUND-120,8+Math.sin(t*4)*2,0,7);g.fill();
+  crystal(470,GROUND-60,1.4,'#b9a8ff');crystal(500,GROUND-60,.9,'#e0d4ff');crystal(760,GROUND-70,1.2,'#9fe0ff');crystal(1160,GROUND-60,1.6,'#d7a8ff');crystal(1195,GROUND-60,1,'#b9a8ff');
+  for(let i=0;i<5;i++){g.globalAlpha=.35;blob(((i*290+t*12)%(W+300))-150,GROUND-120-(i%2)*40,90,'rgba(235,225,255,.9)','rgba(200,180,255,0)');}g.globalAlpha=1;
+  const st=g.createLinearGradient(0,GROUND-70,0,GROUND);st.addColorStop(0,'#b7aee6');st.addColorStop(1,'#8a7fc4');g.fillStyle=st;g.fillRect(0,GROUND-60,W,60);
+  crystal(130,GROUND,1.1,'#c9b8ff');crystal(160,GROUND,.7,'#9fe0ff');crystal(980,GROUND,.9,'#e0d4ff');}
+// 질적조사 섬 — 열대 해변, 야자수, 바다, 노을빛
+function bgQual(t){
+  skyFill(['#6fc3f0','#ffd1dc','#fff1e0']);sun(900,250,50,'rgb(255,230,170)');
+  for(let i=0;i<5;i++)cloud(((i*300+t*6)%(W+260))-130,80+(i%3)*44,.9+(i%2)*.3);
+  const sea=g.createLinearGradient(0,GROUND-230,0,GROUND-80);sea.addColorStop(0,'#5fb6e4');sea.addColorStop(1,'#9fe0f0');g.fillStyle=sea;g.fillRect(0,GROUND-230,W,160);
+  g.fillStyle='rgba(255,240,200,.6)';for(let i=0;i<6;i++)g.fillRect(860+Math.sin(i)*20,GROUND-220+i*18,80-i*8,4);
+  g.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<12;i++)g.fillRect(((i*137+t*14)%W),GROUND-200+(i%4)*30,36,3);
+  g.fillStyle='#5e4438';g.beginPath();g.moveTo(1040,GROUND-200);g.lineTo(1090,GROUND-380);g.lineTo(1150,GROUND-200);g.fill();g.fillStyle='#6cc274';g.beginPath();g.ellipse(1095,GROUND-205,70,14,0,0,7);g.fill();
+  g.fillStyle='#4b7f9a';g.globalAlpha=.6;g.beginPath();g.moveTo(180,GROUND-230);g.lineTo(260,GROUND-280);g.lineTo(360,GROUND-230);g.fill();g.globalAlpha=1;
+  g.fillStyle='#fff';g.beginPath();g.moveTo(520+Math.sin(t)*20,GROUND-210);g.lineTo(520+Math.sin(t)*20,GROUND-260);g.lineTo(552+Math.sin(t)*20,GROUND-212);g.fill();g.fillStyle='#d0708f';g.fillRect(500+Math.sin(t)*20,GROUND-210,60,8);
+  g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.moveTo(0,GROUND-80);for(let x=0;x<=W;x+=40)g.quadraticCurveTo(x+20,GROUND-88+Math.sin(t*2+x)*3,x+40,GROUND-80);g.lineTo(W,GROUND-70);g.lineTo(0,GROUND-70);g.fill();
+  const sand=g.createLinearGradient(0,GROUND-80,0,GROUND);sand.addColorStop(0,'#fbefcc');sand.addColorStop(1,'#efd79e');g.fillStyle=sand;g.fillRect(0,GROUND-76,W,76);
+  palm(150,GROUND-20,1.3);palm(1180,GROUND-14,1.5);palm(1060,GROUND-40,1);
+  g.fillStyle='#ff8fb1';g.beginPath();g.arc(700,GROUND-30,8,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(980,GROUND-20);g.lineTo(990,GROUND-36);g.lineTo(1000,GROUND-20);g.fill();
+  g.fillStyle='#b98656';g.beginPath();g.ellipse(420,GROUND-40,46,12,.05,0,Math.PI);g.fill();}
+const STAGE_BG={stat:bgStat,exp:bgExp,dec:bgDec,adv:bgAdv,qual:bgQual};
+function drawBG(t){if(scene==='world')return drawSea(t);
+  if(scene==='stage'&&stg&&STAGE_BG[stg.k])return STAGE_BG[stg.k](t);bgMeadow(t);}
+// 섬마다 바닥 색 (풀 / 흙길)
+const GROUNDS={town:['#5ccf72','#7fe08a','#9be89a','#a8744a','#8a5a34','#46a85e','#3e9a52'],stat:['#5ccf72','#7fe08a','#9be89a','#a8744a','#8a5a34','#46a85e','#3e9a52'],
+  exp:['#f6b07a','#f9c39a','#ffd7a8','#e98a62','#cf6f52','#d9644a','#c25a44'],dec:['#ffffff','#f4efff','#ffffff','#c9b8f0','#b3a0e6','#e6defc','#d4c8f6'],
+  adv:['#b7aee6','#cfc8f2','#e0dbfa','#7a6fc0','#625aa8','#5a5196','#4d4589'],qual:['#f3e2b3','#fbefcc','#fff6dc','#d9b878','#c4a062','#6cc274','#58a960']};
 // 바닥 / 떠 있는 판자
 function drawPlat(p,t){
   if(scene==='world'){if(p.water)return;return drawLand(p,t);}
-  if(p.y>=GROUND){const s=stg&&scene==='stage'?ISL[stg.k]:null;
-    g.fillStyle='#46a85e';g.fillRect(p.x,p.y,p.w,p.h);
-    g.fillStyle='#a8744a';g.fillRect(p.x,p.y+22,p.w,30);g.fillStyle='#8a5a34';for(let x=0;x<W;x+=46)g.fillRect(x,p.y+22,24,30);
+  if(p.y>=GROUND){const s=stg&&scene==='stage'?ISL[stg.k]:null,[c1,c2,c3,d1,d2,b1,b2]=GROUNDS[s?s.k:'town']||GROUNDS.town;
+    g.fillStyle=b1;g.fillRect(p.x,p.y,p.w,p.h);
+    g.fillStyle=d1;g.fillRect(p.x,p.y+22,p.w,30);g.fillStyle=d2;for(let x=0;x<W;x+=46)g.fillRect(x,p.y+22,24,30);
     g.fillStyle='rgba(255,255,255,.12)';g.fillRect(p.x,p.y+22,p.w,6);
-    g.fillStyle='#5ccf72';g.fillRect(p.x,p.y,p.w,24);g.fillStyle='#7fe08a';for(let x=0;x<W+40;x+=26){g.beginPath();g.arc(x,p.y+22,14,0,Math.PI);g.fill();}
-    g.fillStyle='#3e9a52';for(let x=0;x<W+40;x+=26){g.beginPath();g.arc(x+13,p.y+52,13,0,Math.PI);g.fill();}
-    g.fillStyle='#9be89a';g.fillRect(p.x,p.y,p.w,4);
-    if(s){g.fillStyle=s.color;for(let x=40;x<W;x+=173){g.beginPath();g.arc(x,p.y+8,4,0,7);g.arc(x+9,p.y+11,3,0,7);g.fill();}}
+    g.fillStyle=c1;g.fillRect(p.x,p.y,p.w,24);g.fillStyle=c2;for(let x=0;x<W+40;x+=26){g.beginPath();g.arc(x,p.y+22,14,0,Math.PI);g.fill();}
+    g.fillStyle=b2;for(let x=0;x<W+40;x+=26){g.beginPath();g.arc(x+13,p.y+52,13,0,Math.PI);g.fill();}
+    g.fillStyle=c3;g.fillRect(p.x,p.y,p.w,4);
+    if(s){g.fillStyle=s.dark;for(let x=40;x<W;x+=173){g.beginPath();g.arc(x,p.y+8,4,0,7);g.arc(x+9,p.y+11,3,0,7);g.fill();}}
     return;}
   // 나무 판자 다리
   g.fillStyle='rgba(0,0,0,.12)';g.beginPath();g.ellipse(p.x+p.w/2,p.y+34,p.w/2,8,0,0,7);g.fill();
