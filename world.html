@@ -162,7 +162,7 @@ document.getElementById('restart').onclick=()=>{if(!confirm('처음 광장부터
 let scene='town',stg=null;           // stg = {k, i}
 let plats=[],npcs=[],holes=[],signs=[],pipes=[],exitRight=false;
 const hero={x:120,y:GROUND,vx:0,vy:0,on:true,face:1,walk:0,squash:0,spec:ME,sink:0,slide:0};
-let party=[],trail=[],deco=[];
+let party=[],trail=[],deco=[],talked=new Set();
 let fade=0,fadeTo=null,busy=false;
 let party_mode=null,partyT=0,bannerText='',confetti=[],splash=[];   // 미션 클리어 축하 · 물보라
 const plat=(x,y,w,h,col,top)=>({x,y,w,h,col:col||'#c98a4a',top:top||'#8fd36a'});
@@ -170,7 +170,7 @@ function resetTrail(){trail=[];for(let i=0;i<220;i++)trail.push({x:hero.x-i*2.5*
 function setParty(on){party=on?FRIENDS.map((f,i)=>({spec:f,x:hero.x-(i+1)*50,y:hero.y,face:1,walk:0,air:false,sink:0,slide:0})):[];resetTrail();}
 const sceneName=t=>document.getElementById('scene-name').textContent=t;
 
-function go(name,arg){camSnap=true;LW=W;deco=[];document.getElementById('exit').style.display=name==='stage'?'':'none';
+function go(name,arg){camSnap=true;talked=new Set();LW=W;deco=[];document.getElementById('exit').style.display=name==='stage'?'':'none';
   scene=name;plats=[];npcs=[];holes=[];signs=[];pipes=[];exitRight=false;closeTalk();party_mode=null;bannerText='';confetti=[];
   plats.push(plat(-40,GROUND,W+80,H-GROUND+40,'#c98a4a','#8fd36a'));
   hero.vx=hero.vy=0;hero.sink=hero.slide=0;
@@ -248,17 +248,17 @@ function showT(){const n=T.n,st=n.steps[T.i],me=st.who==='me',fr=st.who&&!me?FRI
   $('t-go').style.display=last&&n.link&&!n.town&&!n.hero?'':'none';if(n.link)$('t-go').href=n.link;
   $('t-next').textContent=last?(n.town||n.hero?'좋아! ✓':'이해했어요~~^^ 💃'):'다음 ▶';$('t-next').className=last&&!n.town&&!n.hero?'btn go':'btn';
   placeBubble();}
-function answer(i,b){if(T.answered)return;T.answered=true;const st=T.n.steps[T.i],ok=i===st.ask.a,id=T.n.key+'#'+T.i;
-  [...$('t-opts').children].forEach((x,j)=>{x.disabled=true;if(j===st.ask.a)x.classList.add('ok');else if(j===i)x.classList.add('no');});
-  $('t-txt').innerHTML=(ok?'🎯 ':'😅 ')+(ok?st.ask.ok:st.ask.no);
-  if(ok&&!P.answered[id]){P.score++;P.answered[id]=1;saveP();scoreEl.textContent=P.score;}
-  if(st.chart)showChart(st.chart);$('t-next').style.display='';placeBubble();}
+function answer(i,b){if(T.answered||b.disabled)return;const st=T.n.steps[T.i],ok=i===st.ask.a;
+  if(!ok){b.disabled=true;b.classList.add('no');
+    $('t-txt').innerHTML='😅 <b>틀렸어요!</b> 다시 골라 보세요 🤔<br><small style="opacity:.75">'+st.ask.q+'</small>';placeBubble();return;}
+  T.answered=true;[...$('t-opts').children].forEach((x,j)=>{x.disabled=true;if(j===st.ask.a)x.classList.add('ok');});
+  $('t-txt').innerHTML='🎯 '+st.ask.ok;$('t-next').style.display='';placeBubble();}
 function nextT(){if(!T)return;const st=T.n.steps[T.i];if(st.ask&&!T.answered)return;
   if(T.i<T.n.steps.length-1){T.i++;showT();return}
   const n=T.n;closeTalk();
   if(n.town){P.met[n.spec.id]=1;saveP();if(FRIENDS.every(f=>P.met[f.id]))letsGo();}
   else if(n.hero){/* 출발 인사 */}
-  else{const first=!P.done[n.key];P.done[n.key]=1;saveP();if(first)missionClear(n);}}
+  else{talked.add(n.key);P.done[n.key]=1;saveP();if(!n.sup||n===npcs[npcs.length-1])missionClear(n);}}   // 예시 안내 친구만 빼고 매번 춤
 function closeTalk(){bub.classList.remove('open');hideChart();T=null;}
 $('t-next').onclick=nextT;
 function placeBubble(){if(!T)return;const w=T.n.steps[T.i]?.who,pf=w&&w!=='me'?party.find(p=>p.spec.id===w):null,r=cv.getBoundingClientRect(),n=w==='me'?{x:hero.x,y:hero.y,size:1}:pf?{x:pf.x,y:pf.y,size:.88}:T.n,sx=r.left+(n.x-camX)*scale,sy=r.top+(n.y-150*(n.size||1))*scale;
@@ -300,7 +300,7 @@ function svgChart(c){const Wd=560,Hd=250,L=40,R=20,Tp=26,B=44;let s=`<svg viewBo
   return s+'</svg>';}
 
 // ================= 축하 =================
-function missionClear(n){const final=npcs.every(o=>P.done[o.key]);
+function missionClear(n){const final=n===npcs[npcs.length-1];
   party_mode='dance';partyT=0;bannerText=final?'다 이해했어요~~^^':'이해했어요~~^^';
   for(let i=0;i<(final?220:120);i++)confetti.push({x:camX+Math.random()*viewW,y:-20-Math.random()*300,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6,c:['#ff8fb1','#ffcf5a','#7f7ed0','#6fc3d6','#7fd08a'][i%5],a:Math.random()*6});
   busy=true;setTimeout(()=>{party_mode=null;bannerText='';resetTrail();
@@ -325,7 +325,7 @@ function physics(){
   if(!busy){const oy=hero.y;hero.x+=hero.vx;hero.y+=hero.vy;
     if(hero.x<24)hero.x=24;
     if(hero.x>LW-24){if(exitRight&&scene==='town'){fadeTo=()=>go('world');busy=true;}hero.x=LW-24;}
-    if(scene==='stage'){const nx=npcs.find(o=>!P.done[o.key]);if(nx&&hero.x>nx.x-70){hero.x=nx.x-70;if(!T&&!party_mode&&!fadeTo&&hero.on)openTalk(nx);}}
+    if(scene==='stage'){const nx=npcs.find(o=>!talked.has(o.key));if(nx&&hero.x>nx.x-70){hero.x=nx.x-70;if(!T&&!party_mode&&!fadeTo&&hero.on)openTalk(nx);}}
     hero.on=false;
     if(hero.vy>=0)for(const p of plats){if(hero.x>p.x-6&&hero.x<p.x+p.w+6&&oy<=p.y+1&&hero.y>=p.y){hero.y=p.y;if(hero.vy>6)hero.squash=1;hero.vy=0;hero.on=true;break;}}
     if(scene==='world'&&hero.on){const sb=surfaceBelow(hero.x,hero.y);
@@ -656,7 +656,7 @@ function draw(t){
   if(hero.sink<.3&&!T)nameTag(hero.x,hero.y+hh,'조단 (나)',null,false);
   for(const h of holes)drawHoleFront(h,t);
   for(const p of pipes)drawPipe(p,t);
-  if(scene==='stage')label(camX+viewW-110,92,`친구 ${npcs.filter(o=>P.done[o.key]).length} / ${npcs.length}`);
+  if(scene==='stage')label(camX+viewW-110,92,`친구 ${talked.size} / ${npcs.length}`);
   if(scene==='town'&&!P.metAll)label(camX+viewW-110,92,`친구와 이야기 ${FRIENDS.filter(f=>P.met[f.id]).length} / 5`);
   // 색종이 + 큰 글씨
   confetti.forEach(c=>{g.save();g.translate(c.x,c.y);g.rotate(c.a);g.fillStyle=c.c;g.fillRect(-5,-3,10+c.r,6);g.restore();});
@@ -672,7 +672,7 @@ let last=performance.now(),acc=0;
 function loop(now){acc+=Math.min(100,now-last);last=now;while(acc>=16.67){physics();acc-=16.67;}draw(now/1000);requestAnimationFrame(loop);}
 const start=()=>{document.getElementById('loading').style.display='none';go(P.metAll?'world':'town');requestAnimationFrame(loop);};
 (document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('20px Jua'),document.fonts.load('40px Bungee')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(start,start);
-window.__game={go,hero,get npcs(){return npcs},get scene(){return scene},get stg(){return stg},openTalk,nextT,P,pipes:()=>pipes};
+window.__game={go,hero,get banner(){return bannerText},get npcs(){return npcs},get scene(){return scene},get stg(){return stg},openTalk,nextT,P,pipes:()=>pipes};
 })();
 </script>
 </body>
