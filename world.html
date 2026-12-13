@@ -59,6 +59,15 @@ body.touch #pad{display:flex}
 @media (max-height:520px){#bub{width:min(340px,48vw);padding:8px 10px}#bub .txt{font-size:13.5px;line-height:1.45}#bub .opts button{font-size:13.5px;padding:5px 10px}#bub .face{width:26px;height:26px;font-size:16px}#bub .row .btn{padding:4px 10px;font-size:12.5px}#chart{width:min(380px,42vw);top:48px;padding:6px 10px 2px}#chart .ct{font-size:14px}#top{padding:3px 10px}#top h1{font-size:20px}#scene-name{font-size:12px}#score{top:44px;font-size:13px}#right .btn{padding:4px 10px;font-size:12px}}
 #rotate{position:fixed;inset:auto 10px 96px 10px;z-index:7;text-align:center;padding:8px 12px;font-size:14px;display:none}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:block}}
+body.portrait #rotate{display:none!important}
+body.portrait #scene-name{display:none}
+body.portrait #top{padding:4px 12px}body.portrait #top h1{font-size:22px}
+body.portrait #score{top:52px;font-size:14px;padding:3px 10px}
+body.portrait #right{top:52px}body.portrait #right .btn{padding:4px 10px;font-size:12.5px}
+body.portrait #bub{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto}
+body.portrait #bub .tail{display:none}
+body.portrait #chart{left:8px;right:8px;top:8px;width:auto}
+body.portrait #pad{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#9fd8f0;z-index:30;font-size:22px}
 </style>
 </head>
@@ -99,8 +108,17 @@ const stagesOf=k=>{const s=ISL[k];return [{...s.sup,title:'슈퍼바이저',sup:
 const W=1280,H=720,GROUND=622;
 const cv=document.getElementById('cv'),g=cv.getContext('2d');
 let scale=1;
-function fit(){const st=document.getElementById('stage');st.style.bottom='auto';st.style.height=innerHeight+'px';const dpr=Math.min(2,devicePixelRatio||1);scale=Math.min(innerWidth/W,innerHeight/H);
-  cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);g.setTransform(scale*dpr,0,0,scale*dpr,0,0);}
+let viewW=W,camX=0,baseT=1,camSnap=true;
+// 세로 화면: 게임을 위아래 빈칸 없이 크게 보여 주고, 카메라가 조단을 따라 옆으로 움직여요
+function fit(){const st=document.getElementById('stage'),dpr=Math.min(2,devicePixelRatio||1),port=innerHeight>innerWidth*1.05;
+  document.body.classList.toggle('portrait',port);
+  let cssW,cssH,top=0;
+  if(port){top=Math.round(Math.min(104,innerHeight*.14));const bot=Math.round(Math.min(120,innerHeight*.17)),avail=innerHeight-top-bot;
+    scale=Math.min(avail/H,innerWidth/(W*.4));viewW=Math.min(W,innerWidth/scale);cssW=viewW*scale;cssH=H*scale;st.style.height=(innerHeight-top-bot)+'px';}
+  else{scale=Math.min(innerWidth/W,innerHeight/H);viewW=W;cssW=W*scale;cssH=H*scale;st.style.height=innerHeight+'px';}
+  st.style.top=top+'px';st.style.bottom='auto';
+  cv.style.width=cssW+'px';cv.style.height=cssH+'px';cv.width=Math.round(cssW*dpr);cv.height=Math.round(cssH*dpr);baseT=scale*dpr;camSnap=true;}
+const SX=x=>camX+x*viewW/W;   // 화면에 붙는 글씨 위치
 // 화면 크기 고정: 주소창이 나타났다 사라질 때(높이만 바뀔 때)는 다시 맞추지 않아요. 가로/세로 전환 때만 맞춤.
 let fitW=0,fitLand=null;
 function refit(force){const land=innerWidth>innerHeight;if(!force&&fitLand===land&&Math.abs(innerWidth-fitW)<40)return;fitW=innerWidth;fitLand=land;fit();}
@@ -141,7 +159,7 @@ function resetTrail(){trail=[];for(let i=0;i<220;i++)trail.push({x:hero.x-i*2.5*
 function setParty(on){party=on?FRIENDS.map((f,i)=>({spec:f,x:hero.x-(i+1)*50,y:hero.y,face:1,walk:0,air:false,sink:0,slide:0})):[];resetTrail();}
 const sceneName=t=>document.getElementById('scene-name').textContent=t;
 
-function go(name,arg){
+function go(name,arg){camSnap=true;
   scene=name;plats=[];npcs=[];holes=[];signs=[];pipes=[];exitRight=false;closeTalk();party_mode=null;bannerText='';confetti=[];
   plats.push(plat(-40,GROUND,W+80,H-GROUND+40,'#c98a4a','#8fd36a'));
   hero.vx=hero.vy=0;hero.sink=hero.slide=0;
@@ -228,7 +246,7 @@ function nextT(){if(!T)return;const st=T.n.steps[T.i];if(st.ask&&!T.answered)ret
   else{P.done[n.key]=1;saveP();missionClear();}}
 function closeTalk(){bub.classList.remove('open');hideChart();T=null;}
 $('t-next').onclick=nextT;
-function placeBubble(){if(!T)return;const r=cv.getBoundingClientRect(),n=T.n,sx=r.left+n.x*scale,sy=r.top+(n.y-150*(n.size||1))*scale;
+function placeBubble(){if(!T)return;const r=cv.getBoundingClientRect(),n=T.n,sx=r.left+(n.x-camX)*scale,sy=r.top+(n.y-150*(n.size||1))*scale;
   const bw=bub.offsetWidth,bh=bub.offsetHeight;let left=Math.max(10,Math.min(innerWidth-bw-10,sx-bw/2)),top=sy-bh-18;
   if(top<(chartEl.classList.contains('open')?chartEl.getBoundingClientRect().bottom+6:60))top=Math.max(60,top);
   bub.style.left=left+'px';bub.style.top=top+'px';$('t-tail').style.left=Math.max(14,Math.min(bw-40,sx-left-12))+'px';}
@@ -595,11 +613,13 @@ function qbubble(x,y,t,ch){const b=Math.sin(t*4+x)*3;g.fillStyle=ch==='!'?'#ffcf
 
 function hopOf(i,t){if(!party_mode)return 0;const sp=party_mode==='dance'?9:11;return -Math.abs(Math.sin(t*sp+i*.7))*(party_mode==='dance'?46:30);}
 function draw(t){
+  const tgt=Math.max(0,Math.min(W-viewW,hero.x-viewW/2));camX=camSnap?tgt:camX+(tgt-camX)*.12;camSnap=false;
+  g.setTransform(baseT,0,0,baseT,-camX*baseT,0);
   drawBG(t);
   if(scene==='world')for(const p of plats)if(p.theme)backDecor(p,t);
   for(const p of plats)drawPlat(p,t);
   for(const h of holes)drawHoleBack(h);
-  for(const s of signs){if(party_mode&&s.float)continue;const sy=s.float?s.y+Math.sin(t*2)*4:s.y-70;label(s.x,sy,s.text);if(!s.float){g.fillStyle='#8a5a3c';g.fillRect(s.x-3,sy+10,6,s.y-sy-10);}}
+  for(const s of signs){if(party_mode&&s.float)continue;const sy=s.float?s.y+Math.sin(t*2)*4:s.y-70;label(s.float?SX(s.x):s.x,sy,s.text);if(!s.float){g.fillStyle='#8a5a3c';g.fillRect(s.x-3,sy+10,6,s.y-sy-10);}}
   const near=!T&&!busy&&!party_mode?nearNPC():null;
   npcs.forEach((n,k)=>{const done=n.town?P.met[n.spec.id]:P.done[n.key];const hp=hopOf(k+6,t);
     critter(n.spec,n.x,n.y+hp,n.x>hero.x?-1:1,t*.6,!!hp,{size:n.sup?1.08:1,cheer:party_mode?t:0,hop:-hp,spin:party_mode==='dance'?t*6+k:0});
@@ -611,11 +631,11 @@ function draw(t){
   if(hero.sink<.3&&!T)nameTag(hero.x,hero.y+hh,'조단 (나)',null,false);
   for(const h of holes)drawHoleFront(h,t);
   for(const p of pipes)drawPipe(p,t);
-  if(scene==='stage'){const list=stagesOf(stg.k);label(W-150,44,`미션 ${stg.i+1} / ${list.length}`);}
-  if(scene==='town'&&!P.metAll)label(W-150,44,`친구와 이야기 ${FRIENDS.filter(f=>P.met[f.id]).length} / 5`);
+  if(scene==='stage'){const list=stagesOf(stg.k);label(camX+viewW-110,44,`미션 ${stg.i+1} / ${list.length}`);}
+  if(scene==='town'&&!P.metAll)label(camX+viewW-110,44,`친구와 이야기 ${FRIENDS.filter(f=>P.met[f.id]).length} / 5`);
   // 색종이 + 큰 글씨
   confetti.forEach(c=>{g.save();g.translate(c.x,c.y);g.rotate(c.a);g.fillStyle=c.c;g.fillRect(-5,-3,10+c.r,6);g.restore();});
-  if(bannerText){const k=Math.min(1,partyT*3),sc=.6+.4*k+Math.sin(partyT*8)*.03;g.save();g.translate(W/2,250);g.scale(sc,sc);
+  if(bannerText){const k=Math.min(1,partyT*3),sc=.6+.4*k+Math.sin(partyT*8)*.03;g.save();g.translate(SX(W/2),250);const fitk=Math.min(1,viewW/1000);g.scale(sc*fitk,sc*fitk);
     g.font=`${bannerText.length>14?78:96}px Bungee, Jua, sans-serif`;g.textAlign='center';g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#3d2f22';g.strokeText(bannerText,0,0);
     const gr=g.createLinearGradient(0,-70,0,10);gr.addColorStop(0,'#fff27a');gr.addColorStop(1,'#ff9a3d');g.fillStyle=gr;g.fillText(bannerText,0,0);
     g.font='30px Jua, sans-serif';g.lineWidth=6;const sub=party_mode==='dance'?'모든 미션 완료! 다 같이 신나게 춤춰요 🎶':bannerText==="LET'S GO!"?'다양한 분석을 하러 출발!':'짝짝짝! 다음 파이프가 열렸어요';g.strokeText(sub,0,56);g.fillStyle='#fff';g.fillText(sub,0,56);g.restore();}
