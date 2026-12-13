@@ -54,6 +54,7 @@ canvas{display:block;touch-action:none}
 #pad button{width:62px;height:62px;border-radius:50%;border:3px solid rgba(0,0,0,.1);background:rgba(255,248,232,.85);font:inherit;font-size:22px;color:var(--ink);box-shadow:0 4px 0 rgba(120,90,40,.25);touch-action:none}
 #pad button.jump{background:rgba(255,207,90,.95);width:74px;height:74px;font-size:17px}
 #pad button.on{transform:translateY(3px);box-shadow:none}
+body.touch #pad{display:flex}
 @media (pointer:coarse){#pad{display:flex}#bub{width:min(380px,calc(100vw - 20px))}#bub .txt{font-size:15px}#chart{width:min(420px,48vw);top:50px}}
 @media (max-height:520px){#bub{width:min(340px,48vw);padding:8px 10px}#bub .txt{font-size:13.5px;line-height:1.45}#bub .opts button{font-size:13.5px;padding:5px 10px}#bub .face{width:26px;height:26px;font-size:16px}#bub .row .btn{padding:4px 10px;font-size:12.5px}#chart{width:min(380px,42vw);top:48px;padding:6px 10px 2px}#chart .ct{font-size:14px}#top{padding:3px 10px}#top h1{font-size:20px}#scene-name{font-size:12px}#score{top:44px;font-size:13px}#right .btn{padding:4px 10px;font-size:12px}}
 #rotate{position:fixed;inset:auto 10px 96px 10px;z-index:7;text-align:center;padding:8px 12px;font-size:14px;display:none}
@@ -101,6 +102,7 @@ let scale=1;
 function fit(){const dpr=Math.min(2,devicePixelRatio||1);scale=Math.min(innerWidth/W,innerHeight/H);
   cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);g.setTransform(scale*dpr,0,0,scale*dpr,0,0);}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));fit();
+if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
 const key={left:0,right:0,jump:0,down:0};let jumpPressed=false,talkPressed=false,downPressed=false;
 const KM={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'jump',w:'jump',W:'jump',' ':'jump',ArrowDown:'down',s:'down',S:'down'};
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('#bub button,#bub a'))return;
@@ -133,7 +135,7 @@ function setParty(on){party=on?FRIENDS.map((f,i)=>({spec:f,x:hero.x-(i+1)*50,y:h
 const sceneName=t=>document.getElementById('scene-name').textContent=t;
 
 function go(name,arg){
-  scene=name;plats=[];npcs=[];holes=[];signs=[];pipes=[];exitRight=false;closeTalk();party_mode=null;bannerText='';
+  scene=name;plats=[];npcs=[];holes=[];signs=[];pipes=[];exitRight=false;closeTalk();party_mode=null;bannerText='';confetti=[];
   plats.push(plat(-40,GROUND,W+80,H-GROUND+40,'#c98a4a','#8fd36a'));
   hero.vx=hero.vy=0;hero.sink=hero.slide=0;
   if(name==='town'){
@@ -148,11 +150,11 @@ function go(name,arg){
   if(name==='world'){
     sceneName('· 다섯 개의 통계 섬');
     plats[0].top='#7cc6e6';plats[0].col='#5fb2d6';plats[0].water=true;
-    const isl=[[120,520,190],[360,430,180],[590,330,180],[820,430,180],[1040,520,190]];
+    const isl=[[270,520,170],[480,430,165],[680,330,165],[880,430,165],[1080,520,170]];
     ISLANDS.forEach((s,i)=>{const [x,y,w]=isl[i];const p=plat(x,y,w,30,s.dark,s.color);p.island=s;plats.push(p);holes.push({x:x+w/2,y,island:s});});
-    plats.push(plat(-40,612,150,24,'#c98a4a','#8fd36a'));
+    plats.push(plat(-40,612,270,24,'#c98a4a','#8fd36a'));
     const h=arg&&holes.find(h=>h.island.k===arg);
-    hero.x=h?h.x:40;hero.y=h?h.y:612;setParty(true);if(h)emerge();
+    hero.x=h?h.x:200;hero.y=h?h.y:612;setParty(true);if(h)emerge();
     signs.push({x:640,y:150,text:'섬 위 구멍에서 ⬇ 를 누르면 쏙!',float:true});
   }
   if(name==='stage'){
@@ -283,7 +285,7 @@ function physics(){
     if(rp){if(rp.open&&hero.x>W-140&&hero.on){suckIn();}else if(hero.x>W-140)hero.x=W-140;}
     hero.on=false;
     if(hero.vy>=0)for(const p of plats){if(hero.x>p.x-6&&hero.x<p.x+p.w+6&&oy<=p.y+1&&hero.y>=p.y){hero.y=p.y;if(hero.vy>6)hero.squash=1;hero.vy=0;hero.on=true;break;}}
-    if(scene==='world'&&hero.on&&surfaceBelow(hero.x,hero.y)?.water){hero.y=612;hero.x=40;hero.vy=0;}
+    if(scene==='world'&&hero.on&&surfaceBelow(hero.x,hero.y)?.water){hero.y=612;hero.x=200;hero.vy=0;resetTrail();}
     if(Math.abs(hero.vx)>.3&&hero.on)hero.walk+=Math.abs(hero.vx)*.07;else if(hero.on)hero.walk*=.8;
     hero.squash*=.85;
     const l=trail[0];if(!l||Math.abs(l.x-hero.x)>.5||Math.abs(l.y-hero.y)>.5){trail.unshift({x:hero.x,y:hero.y,face:hero.face,walk:hero.walk,air:!hero.on});if(trail.length>420)trail.pop();}
