@@ -126,7 +126,7 @@ function tokens(text){
       let stripped=false;for(const j of JOSA)if(w.length>j.length&&w.endsWith(j)){w=w.slice(0,-j.length);stripped=true;break;}
       if(w.length>2&&w.endsWith('들'))w=w.slice(0,-1);
       if(!stripped&&VERB.test(w))continue;
-      if(w.length===1&&(!stripped||ONE.has(w)))continue;
+      if(w.length<2)continue;   // 한 글자 조각(사·가·서 등)은 빼기
     }else if(w.length<2)continue;
     if(STOP.has(w)||/^\d/.test(w))continue;out.push(w);
   }
