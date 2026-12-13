@@ -56,7 +56,7 @@ canvas{display:block;touch-action:none}
 #pad button.on{transform:translateY(3px);box-shadow:none}
 body.touch #pad{display:flex}
 @media (pointer:coarse){#pad{display:flex}#bub{width:min(380px,calc(100vw - 20px))}#bub .txt{font-size:15px}#chart{width:min(420px,48vw);top:50px}}
-@media (max-height:520px){#bub{width:min(340px,48vw);padding:8px 10px}#bub .txt{font-size:13.5px;line-height:1.45}#bub .opts button{font-size:13.5px;padding:5px 10px}#bub .face{width:26px;height:26px;font-size:16px}#bub .row .btn{padding:4px 10px;font-size:12.5px}#chart{width:min(380px,42vw);top:48px;padding:6px 10px 2px}#chart .ct{font-size:14px}#top{padding:3px 10px}#top h1{font-size:20px}#scene-name{font-size:12px}#score{top:44px;font-size:13px}#right .btn{padding:4px 10px;font-size:12px}}
+body.compact #bub{width:min(340px,48vw);padding:8px 10px}body.compact #bub .txt{font-size:13.5px;line-height:1.45}body.compact #bub .opts button{font-size:13.5px;padding:5px 10px}body.compact #bub .face{width:26px;height:26px;font-size:16px}body.compact #bub .row .btn{padding:4px 10px;font-size:12.5px}body.compact #chart{width:min(380px,42vw);top:48px;padding:6px 10px 2px}body.compact #chart .ct{font-size:14px}body.compact #top{padding:3px 10px}body.compact #top h1{font-size:20px}body.compact #scene-name{font-size:12px}body.compact #score{top:44px;font-size:13px}body.compact #right .btn{padding:4px 10px;font-size:12px}
 #rotate{position:fixed;inset:auto 10px 96px 10px;z-index:7;text-align:center;padding:8px 12px;font-size:14px;display:none}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:block}}
 body.portrait #rotate{display:none!important}
@@ -121,7 +121,8 @@ let scale=1;
 let LW=W,viewW=W,camX=0,baseT=1,camSnap=true;
 // 세로 화면: 게임을 위아래 빈칸 없이 크게 보여 주고, 카메라가 조단을 따라 옆으로 움직여요
 function fit(){const st=document.getElementById('stage'),dpr=Math.min(2,devicePixelRatio||1),port=innerHeight>innerWidth*1.05;
-  document.body.classList.toggle('portrait',port);
+  document.body.classList.toggle('portrait',port);document.body.classList.toggle('compact',!port&&innerHeight<=520);
+  const pad=document.getElementById('pad');if(pad){pad.style.bottom='auto';pad.style.top=Math.max(0,innerHeight-(port?100:92))+'px';}
   let cssW,cssH,top=0;
   if(port){top=Math.round(Math.min(104,innerHeight*.14));const bot=Math.round(Math.min(120,innerHeight*.17)),avail=innerHeight-top-bot;
     scale=Math.min(avail/H,innerWidth/(W*.4));viewW=Math.min(W,innerWidth/scale);cssW=viewW*scale;cssH=H*scale;st.style.height=(innerHeight-top-bot)+'px';}
@@ -131,8 +132,8 @@ function fit(){const st=document.getElementById('stage'),dpr=Math.min(2,devicePi
 const SX=x=>camX+x*viewW/W;   // 화면에 붙는 글씨 위치
 // 화면 크기 고정: 주소창이 나타났다 사라질 때(높이만 바뀔 때)는 다시 맞추지 않아요. 가로/세로 전환 때만 맞춤.
 let fitW=0,fitLand=null;
-function refit(force){const land=innerWidth>innerHeight;if(!force&&fitLand===land&&Math.abs(innerWidth-fitW)<40)return;fitW=innerWidth;fitLand=land;fit();}
-addEventListener('resize',()=>refit(false));addEventListener('orientationchange',()=>setTimeout(()=>refit(true),300));refit(true);
+function refit(force){const land=innerWidth>innerHeight;if(!force&&fitLand===land)return;fitW=innerWidth;fitLand=land;fit();}
+let rfT=0;addEventListener('resize',()=>{clearTimeout(rfT);rfT=setTimeout(()=>refit(false),350);});addEventListener('orientationchange',()=>setTimeout(()=>refit(true),400));refit(true);
 // 두 번 탭·핀치로 화면이 확대/축소되지 않게
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 let lastTap=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<350&&!e.target.closest('#bub button,#bub a,.btn'))e.preventDefault();lastTap=n;},{passive:false});
