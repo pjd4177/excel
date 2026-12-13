@@ -173,10 +173,8 @@ window.ISLANDS=[
  {k:'qual',name:'질적조사 섬',emoji:'💬',color:'#f7c6d4',dark:'#d0708f',term:'qual',
   sup:{name:'한 슈퍼바이저',kind:'owl',emoji:'🦉',fur:'#e0b9a8',dark:'#a07a6a',shirt:'#d0708f',steps:[
     {t:'질적조사 섬의 예시는 <b>노인의 성공적 노화</b> 면담이에요. 참여자 A~F 6명, 발화 42개.'},
-    {t:'하위범주 16개 → 범주 8개 → 주제 4개로 묶여요. 친구들과 따라가 보세요!'}]},
+    {t:'하위범주 16개 → 범주 8개 → 주제 4개로 묶여요.'}]},
   npcs:[
-   {key:'stt',name:'받아쓰기',title:'음성 → 텍스트',kind:'hamster',emoji:'🐹',fur:'#f5d3a0',dark:'#d9a066',shirt:'#ff8fb1',steps:[
-     {t:'면담하며 마이크로 받아쓰고 화자(A, B, 연구자)를 지정해. “A: 아프지 않고 내 발로 걸어 다니는 거지요.” 이렇게!'}]},
    {key:'code',name:'코딩',title:'코딩 · 범주화',kind:'cat',emoji:'😺',fur:'#fff',dark:'#f0a35a',shirt:'#7f7ed0',steps:[
      {ask:{q:'“아침마다 공원을 한 시간씩 걸어요.” 어떤 하위범주일까?',o:['규칙적인 운동과 걷기','자녀·손주와의 교류','봉사와 나눔'],a:0,ok:'정답! 주제 ‘몸과 마음의 건강을 스스로 돌봄’에 속해.',no:'‘규칙적인 운동과 걷기’야!'}}]},
    {key:'hier',name:'주제',title:'주제 도출',kind:'sheep',emoji:'🐑',fur:'#fff4e2',dark:'#6b5a4a',shirt:'#b59cff',steps:[
